@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interval Master Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button { outline: none !important; user-select: none; }
+        button:focus { outline: none !important; box-shadow: none !important; }
+
+        .btn-toggle-active {
+            background-color: #4f46e5 !important;
+            color: white !important;
+            border-color: #4f46e5 !important;
+        }
+
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #166534 !important;
+        }
+
+        .wrong {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+
+        .compact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4">
+
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+        <div class="bg-slate-900 px-4 py-2.5 sm:px-6 sm:py-4 text-white flex justify-between items-center">
+            <div>
+                <h1 class="text-lg sm:text-xl font-black tracking-tight italic uppercase leading-none">Interval Pro</h1>
+            </div>
+            <div class="flex items-center gap-3 text-right">
+                <p class="text-[10px] text-slate-400 font-bold tracking-widest uppercase">Ear Training</p>
+                <div id="header-stats" class="hidden flex gap-4">
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase">Round</p>
+                        <p class="text-sm font-black"><span id="round-count">1</span>/10</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-indigo-400 font-bold uppercase">Score</p>
+                        <p class="text-sm font-black" id="current-score">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="setup-screen" class="p-3 sm:p-6 space-y-4 sm:space-y-6">
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-sm font-bold text-gray-800 uppercase tracking-wide">1. Intervals</h2>
+                    <button onclick="toggleAllIntervals()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800">Select All</button>
+                </div>
+                <div class="compact-grid" id="interval-container"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800 uppercase tracking-wide mb-2">2. Mode</h2>
+                    <div class="flex flex-col gap-1">
+                        <button onclick="setMode('melodic')" id="mode-melodic" class="mode-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 btn-toggle-active text-left">Melodic</button>
+                        <button onclick="setMode('harmonic')" id="mode-harmonic" class="mode-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Harmonic</button>
+                        <button onclick="setMode('both')" id="mode-both" class="mode-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Melodic + Harm.</button>
+                    </div>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800 uppercase tracking-wide mb-2">3. Direction</h2>
+                    <div class="flex flex-col gap-1">
+                        <button onclick="setDirection('ascending')" id="dir-ascending" class="dir-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 btn-toggle-active text-left">Ascending</button>
+                        <button onclick="setDirection('descending')" id="dir-descending" class="dir-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Descending</button>
+                        <button onclick="setDirection('mixed')" id="dir-mixed" class="dir-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Mixed Dir</button>
+                    </div>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800 uppercase tracking-wide mb-2">4. Tone</h2>
+                    <div class="flex flex-col gap-1">
+                        <button onclick="setTone('piano')" id="tone-piano" class="tone-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 btn-toggle-active text-left">Grand Piano</button>
+                        <button onclick="setTone('mellow-piano')" id="tone-mellow-piano" class="tone-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Mellow Piano</button>
+                        <button onclick="setTone('guitar')" id="tone-guitar" class="tone-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Acoustic Guitar</button>
+                        <button onclick="setTone('electric')" id="tone-electric" class="tone-btn py-2 px-3 border rounded-lg text-xs font-bold bg-gray-50 text-left">Electric Guitar</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="start-btn" onclick="startGame()" disabled class="w-full bg-indigo-600 text-white font-black py-4 rounded-xl shadow-lg hover:bg-indigo-700 disabled:opacity-20 transition-all text-sm uppercase tracking-widest">
+                Start Session
+            </button>
+        </div>
+
+        <div id="game-screen" class="hidden p-4 sm:p-6">
+            <div class="flex justify-between items-center mb-4">
+                <div id="feedback-message" class="text-sm font-bold text-slate-500">Listen to the interval...</div>
+                <button onclick="exitToMain()" class="text-slate-400 hover:text-red-500 flex items-center gap-1 transition-colors">
+                    <span class="text-[10px] font-bold uppercase">Quit</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl py-6 mb-4 text-center border border-slate-100 shadow-inner flex flex-col items-center">
+                <button id="play-btn" onclick="playInterval()" class="bg-white p-6 rounded-full shadow-md hover:shadow-lg transition-all text-indigo-600 mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+                <div id="current-meta" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex gap-2">
+                   <span>Replay Sound</span>
+                </div>
+            </div>
+
+            <div id="guess-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+            <button id="next-btn" onclick="handleNextStep()" class="hidden w-full mt-4 bg-slate-900 text-white font-black py-4 rounded-xl shadow-lg text-sm uppercase tracking-widest">
+                Continue
+            </button>
+        </div>
+
+        <div id="result-screen" class="hidden p-8 text-center space-y-6">
+            <h2 class="text-2xl font-black text-slate-900 uppercase">Results</h2>
+            <div class="text-5xl font-black text-indigo-600"><span id="final-score">0</span>/10</div>
+            <button onclick="exitToMain()" class="w-full bg-indigo-600 text-white font-black py-4 rounded-xl shadow-lg text-sm uppercase tracking-widest">
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const fullNames = {
+            1: "Minor 2nd", 2: "Major 2nd", 3: "Minor 3rd", 4: "Major 3rd",
+            5: "Perfect 4th", 6: "Tritone", 7: "Perfect 5th", 8: "Minor 6th",
+            9: "Major 6th", 10: "Minor 7th", 11: "Major 7th", 12: "Octave"
+        };
+
+        let audioCtx = null;
+        let selectedIntervals = [];
+        let playbackMode = 'melodic'; 
+        let selectedDirection = 'ascending'; 
+        let currentInstrument = 'piano';
+        let currentInterval = null;
+        let currentQuestionDirection = 'ascending'; 
+        let currentQuestionMode = 'melodic';
+        let rootFreq = 0;
+        let score = 0;
+        let round = 1;
+        let isAnswering = true;
+
+        const container = document.getElementById('interval-container');
+        for(let i=1; i<=12; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'interval-toggle py-2 px-1 border rounded-lg text-[10px] font-bold bg-gray-50 text-gray-500 border-gray-100 transition-all';
+            btn.innerText = fullNames[i];
+            btn.dataset.semitones = i;
+            btn.onclick = () => toggleInterval(i);
+            container.appendChild(btn);
+        }
+
+        function clearFocus() { if (document.activeElement) document.activeElement.blur(); }
+
+        function toggleInterval(s) {
+            const i = selectedIntervals.indexOf(s);
+            const btn = document.querySelector(`[data-semitones="${s}"]`);
+            if (i > -1) { 
+                selectedIntervals.splice(i, 1); 
+                btn.classList.remove('btn-toggle-active'); 
+            } else { 
+                selectedIntervals.push(s); 
+                btn.classList.add('btn-toggle-active'); 
+            }
+            document.getElementById('start-btn').disabled = selectedIntervals.length === 0;
+            clearFocus();
+        }
+
+        function toggleAllIntervals() {
+            if (selectedIntervals.length === 12) {
+                selectedIntervals = [];
+                document.querySelectorAll('.interval-toggle').forEach(b => b.classList.remove('btn-toggle-active'));
+            } else {
+                selectedIntervals = [1,2,3,4,5,6,7,8,9,10,11,12];
+                document.querySelectorAll('.interval-toggle').forEach(b => b.classList.add('btn-toggle-active'));
+            }
+            document.getElementById('start-btn').disabled = selectedIntervals.length === 0;
+            clearFocus();
+        }
+
+        function setMode(m) {
+            playbackMode = m;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('btn-toggle-active'));
+            document.getElementById(`mode-${m}`).classList.add('btn-toggle-active');
+            clearFocus();
+        }
+
+        function setDirection(d) {
+            selectedDirection = d;
+            document.querySelectorAll('.dir-btn').forEach(b => b.classList.remove('btn-toggle-active'));
+            document.getElementById(`dir-${d}`).classList.add('btn-toggle-active');
+            clearFocus();
+        }
+
+        function setTone(t) {
+            currentInstrument = t;
+            document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('btn-toggle-active'));
+            document.getElementById(`tone-${t}`).classList.add('btn-toggle-active');
+            clearFocus();
+        }
+
+        // Mobile Audio Fix: Initialize and Resume context on user click
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, startTime, duration = 1.2) {
+            const now = startTime;
+            const masterGain = audioCtx.createGain();
+            masterGain.connect(audioCtx.destination);
+
+            const harmonics = {
+                'piano': [1, 2, 3, 4, 6],
+                'mellow-piano': [1, 2, 3],
+                'guitar': [1, 2, 3],
+                'electric': [1, 2, 3, 4]
+            };
+
+            harmonics[currentInstrument].forEach((h, idx) => {
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                if (currentInstrument === 'electric') osc.type = 'sawtooth';
+                else if (currentInstrument === 'guitar' && idx === 0) osc.type = 'sine';
+                else osc.type = 'triangle';
+
+                osc.frequency.setValueAtTime(freq * h, now);
+                g.gain.setValueAtTime(0, now);
+                const attack = currentInstrument === 'mellow-piano' ? 0.04 : 0.01;
+                const volume = currentInstrument === 'mellow-piano' ? (0.08 / h) : (0.1 / h);
+
+                g.gain.linearRampToValueAtTime(volume, now + attack);
+                g.gain.exponentialRampToValueAtTime(0.001, now + (duration / (h * 0.5)));
+
+                if (currentInstrument === 'electric') {
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(freq * 3, now);
+                    osc.connect(filter); filter.connect(g);
+                } else {
+                    osc.connect(g);
+                }
+                g.connect(masterGain);
+                osc.start(now); osc.stop(now + duration);
+            });
+        }
+
+        function playInterval() {
+            clearFocus();
+            initAudio(); // Re-check audio on every replay click
+            
+            const now = audioCtx.currentTime;
+            const targetFreq = rootFreq * Math.pow(2, currentInterval / 12);
+            let note1 = rootFreq;
+            let note2 = targetFreq;
+
+            if (currentQuestionDirection === 'descending') {
+                note1 = targetFreq;
+                note2 = rootFreq;
+            }
+
+            if (currentQuestionMode === 'melodic') {
+                playTone(note1, now);
+                playTone(note2, now + 0.7);
+            } else if (currentQuestionMode === 'harmonic') {
+                playTone(rootFreq, now);
+                playTone(targetFreq, now);
+            } else if (currentQuestionMode === 'both') {
+                playTone(note1, now);
+                playTone(note2, now + 0.7);
+                playTone(rootFreq, now + 1.6);
+                playTone(targetFreq, now + 1.6);
+            }
+        }
+
+        function startGame() {
+            // CRITICAL: Unlock audio context on this button tap
+            initAudio(); 
+            
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('header-stats').classList.remove('hidden');
+            
+            const gContainer = document.getElementById('guess-buttons');
+            gContainer.innerHTML = '';
+            selectedIntervals.sort((a,b)=>a-b).forEach(s => {
+                const btn = document.createElement('button');
+                btn.className = 'guess-btn py-3 px-2 border border-slate-200 rounded-xl font-bold text-xs text-slate-600 bg-white transition-all shadow-sm';
+                btn.innerText = fullNames[s];
+                btn.onclick = () => makeGuess(s, btn);
+                gContainer.appendChild(btn);
+            });
+
+            score = 0; round = 1;
+            updateUI();
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            isAnswering = true;
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('feedback-message').innerText = "Identify the interval...";
+            document.getElementById('feedback-message').className = "text-sm font-bold text-slate-500";
+            
+            document.querySelectorAll('.guess-btn').forEach(btn => {
+                btn.className = 'guess-btn py-3 px-2 border border-slate-200 rounded-xl font-bold text-xs text-slate-600 bg-white transition-all shadow-sm';
+                btn.disabled = false;
+            });
+
+            currentInterval = selectedIntervals[Math.floor(Math.random() * selectedIntervals.length)];
+            currentQuestionMode = playbackMode;
+
+            if (selectedDirection === 'mixed') {
+                currentQuestionDirection = Math.random() > 0.5 ? 'ascending' : 'descending';
+            } else {
+                currentQuestionDirection = selectedDirection;
+            }
+
+            const floor = currentInstrument.includes('piano') ? 110 : 130;
+            rootFreq = floor + (Math.random() * 100);
+            document.getElementById('current-meta').innerHTML = `<span>Replay Sound</span>`;
+
+            playInterval();
+        }
+
+        function makeGuess(guess, btn) {
+            if (!isAnswering) return;
+            isAnswering = false;
+            const isCorrect = guess === currentInterval;
+            const msg = document.getElementById('feedback-message');
+            
+            if (isCorrect) {
+                score++;
+                btn.classList.add('correct');
+                msg.innerText = "Correct!";
+                msg.className = "text-sm font-bold text-green-600";
+            } else {
+                btn.classList.add('wrong');
+                document.querySelectorAll('.guess-btn').forEach(b => {
+                    if (b.innerText === fullNames[currentInterval]) b.classList.add('correct');
+                });
+                msg.innerText = `Actually ${fullNames[currentInterval]}`;
+                msg.className = "text-sm font-bold text-red-600";
+            }
+            document.querySelectorAll('.guess-btn').forEach(b => b.disabled = true);
+            document.getElementById('next-btn').classList.remove('hidden');
+            document.getElementById('next-btn').innerText = round === 10 ? "Show Final Score" : "Next Round";
+            updateUI();
+            clearFocus();
+        }
+
+        function handleNextStep() {
+            initAudio(); // Refresh audio permission on every 'Continue' tap
+            if (round >= 10) showResults();
+            else { round++; updateUI(); nextQuestion(); }
+            clearFocus();
+        }
+
+        function updateUI() {
+            document.getElementById('round-count').innerText = round;
+            document.getElementById('current-score').innerText = score;
+        }
+
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('header-stats').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+        }
+
+        function exitToMain() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('header-stats').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+            clearFocus();
+        }
+    </script>
+</body>
+</html>
